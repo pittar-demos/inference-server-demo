@@ -1,39 +1,293 @@
 apiVersion: perses.dev/v1alpha2
 kind: PersesDashboard
 metadata:
-  name: inference-metrics
+  name: connectivity-link-overview
   namespace: inference-demo
 spec:
   config:
     display:
-      name: "Inference Demo Metrics"
+      name: "RHCL AI Inference Overview (Per-User)"
     duration: 1h
+    
+    # ----------------------------------------------------
+    # PANELS DEFINITION
+    # ----------------------------------------------------
     panels:
-      inference-rate:
+      # --- ROW 1 STAT CARDS ---
+      tokens-in-timespan:
         kind: Panel
         spec:
           display:
-            name: "Inference Request Rate"
+            name: "Tokens Consumed"
           plugin:
-            kind: TimeSeriesChart
-            spec: {} # Fix 1: Added required empty spec for TimeSeriesChart
+            kind: StatChart
+            spec: {}
           queries:
-            - kind: TimeSeriesQuery # Fix 2: Wrapped in TimeSeriesQuery
+            - kind: TimeSeriesQuery
               spec:
-                plugin: # Fix 2: Nested PrometheusTimeSeriesQuery inside plugin
+                plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     datasource:
                       kind: PrometheusDatasource
                       name: global-workload-prometheus
-                    query: rate(vllm:num_requests_running[5m])
+                    query: round(sum(increase(authorized_hits{limitador_namespace="inference-demo/rhaiis"}[$__range])))
+
+      unique-clients:
+        kind: Panel
+        spec:
+          display:
+            name: "Unique Clients"
+          plugin:
+            kind: StatChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: count(count by (user) (increase(authorized_calls{limitador_namespace="inference-demo/rhaiis"}[$__range]) > 0))
+
+      successful-calls:
+        kind: Panel
+        spec:
+          display:
+            name: "Successful Calls"
+          plugin:
+            kind: StatChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: round(sum(increase(authorized_calls{limitador_namespace="inference-demo/rhaiis"}[$__range])))
+
+      failed-calls:
+        kind: Panel
+        spec:
+          display:
+            name: "Failed Calls (429s)"
+          plugin:
+            kind: StatChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: round(sum(increase(limited_calls{limitador_namespace="inference-demo/rhaiis"}[$__range])))
+
+      # --- ROW 2: TOP 10 CONSUMERS TABLE (WITH DEFAULT 'unknown' LABELS) ---
+      top-consumers-table:
+        kind: Panel
+        spec:
+          display:
+            name: "Top 10 Consumers (Tokens Consumed)"
+          plugin:
+            kind: Table
+            spec:
+              columnSettings:
+                - name: timestamp
+                  hide: true
+                - name: user
+                  header: User
+                - name: group
+                  header: Group
+                - name: value
+                  header: Tokens
+                  sort: desc
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: topk(10, round(sum by (user, group) (label_replace(label_replace(increase(authorized_hits{limitador_namespace="inference-demo/rhaiis"}[$__range]), "user", "unknown", "user", "^$"), "group", "unknown", "group", "^$"))))
+
+      # --- ROW 3: RATES ---
+      token-rate:
+        kind: Panel
+        spec:
+          display:
+            name: "Token Consumption Rate (Tokens/sec)"
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: sum by (user, group) (rate(authorized_hits{limitador_namespace="inference-demo/rhaiis"}[5m]))
+
+      api-request-rate:
+        kind: Panel
+        spec:
+          display:
+            name: "API Request Rate (Req/sec)"
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: sum by (user, group) (rate(authorized_calls{limitador_namespace="inference-demo/rhaiis"}[5m]))
+
+      # --- ROW 4: BLOCKED & CUMULATIVE ---
+      rate-limited:
+        kind: Panel
+        spec:
+          display:
+            name: "Rate-Limited / Blocked Requests"
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: sum by (user, group) (rate(limited_calls{limitador_namespace="inference-demo/rhaiis"}[5m]))
+
+      total-tokens:
+        kind: Panel
+        spec:
+          display:
+            name: "Cumulative Tokens Consumed (All Time)"
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    datasource:
+                      kind: PrometheusDatasource
+                      name: global-workload-prometheus
+                    query: sum by (user, group) (authorized_hits{limitador_namespace="inference-demo/rhaiis"})
+
+    # ----------------------------------------------------
+    # ISOLATED ROW LAYOUT DEFINITIONS
+    # ----------------------------------------------------
     layouts:
+      # --- Row 1: Key Metrics ---
       - kind: Grid
         spec:
+          display:
+            title: "Summary"
+            collapse:
+              open: true
+          items:
+            - x: 0
+              y: 0
+              width: 6
+              height: 4
+              content:
+                "$ref": "#/spec/panels/tokens-in-timespan"
+            - x: 6
+              y: 0
+              width: 6
+              height: 4
+              content:
+                "$ref": "#/spec/panels/unique-clients"
+            - x: 12
+              y: 0
+              width: 6
+              height: 4
+              content:
+                "$ref": "#/spec/panels/successful-calls"
+            - x: 18
+              y: 0
+              width: 6
+              height: 4
+              content:
+                "$ref": "#/spec/panels/failed-calls"
+
+      # --- Row 2: Top Consumers Table ---
+      - kind: Grid
+        spec:
+          display:
+            title: "Top Consumers"
+            collapse:
+              open: true
+          items:
+            - x: 0
+              y: 0
+              width: 24
+              height: 6
+              content:
+                "$ref": "#/spec/panels/top-consumers-table"
+
+      # --- Row 3: Rates ---
+      - kind: Grid
+        spec:
+          display:
+            title: "Traffic & Consumption Rates"
+            collapse:
+              open: true
           items:
             - x: 0
               y: 0
               width: 12
               height: 6
               content:
-                "$ref": "#/spec/panels/inference-rate"
+                "$ref": "#/spec/panels/token-rate"
+            - x: 12
+              y: 0
+              width: 12
+              height: 6
+              content:
+                "$ref": "#/spec/panels/api-request-rate"
+
+      # --- Row 4: Blocked & Cumulative Totals ---
+      - kind: Grid
+        spec:
+          display:
+            title: "Historical & Limiting Metrics"
+            collapse:
+              open: true
+          items:
+            - x: 0
+              y: 0
+              width: 12
+              height: 6
+              content:
+                "$ref": "#/spec/panels/rate-limited"
+            - x: 12
+              y: 0
+              width: 12
+              height: 6
+              content:
+                "$ref": "#/spec/panels/total-tokens"

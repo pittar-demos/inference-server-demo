@@ -13,7 +13,7 @@ spec:
       counters:
         - expression: auth.identity.userid
       rates:
-        - limit: 1000
+        - limit: 10000
           window: 24h
       when:
         - predicate: request.path == "/v1/chat/completions"
