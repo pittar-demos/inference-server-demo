@@ -18,7 +18,7 @@ patches:
         value: "1"
     - op: add
       path: /spec/template/spec/containers/0/args/-
-      value: --model=/model/gemma-4-E2B-it
+      value: --model=/model/gemma4
     - op: add
       path: /spec/template/spec/containers/0/args/-
       value: --served-model-name=gemma-4-E2B-it
