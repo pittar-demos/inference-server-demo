@@ -20,6 +20,12 @@ patches:
     - op: add
       path: /spec/template/spec/containers/0/args/-
       value: --cpu-offload-gb=16
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/limits/memory
+      value: 48Gi
+    - op: replace
+      path: /spec/template/spec/containers/0/resources/requests/memory
+      value: 32Gi
     # - op: add
     #   path: /spec/template/spec/containers/0/args/-
     #   value: --max-model-len=22464

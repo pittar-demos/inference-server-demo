@@ -31,7 +31,7 @@ spec:
       serviceAccountName: default
       containers:
         - name: rhaiis
-          image: 'registry.redhat.io/rhaiis/vllm-cuda-rhel9:3'
+          image: 'registry.redhat.io/rhaii/vllm-cuda-rhel9:3.6.0'
           imagePullPolicy: Always
           env:
             - name: VLLM_SERVER_DEV_MODE
