@@ -16,7 +16,7 @@ spec:
         - limit: 10000
           window: 24h
       when:
-        - predicate: request.path == "/v1/chat/completions"
+        - predicate: request.path == "/v1/chat/completions" || request.path == "/v1/completions"
         - predicate: |
             has(auth.identity.groups) && auth.identity.groups == "free"
     pro-users:
@@ -26,6 +26,6 @@ spec:
         - limit: 100000
           window: 24h
       when:
-        - predicate: request.path == "/v1/chat/completions"
+        - predicate: request.path == "/v1/chat/completions" || request.path == "/v1/completions"
         - predicate: |
             has(auth.identity.groups) && auth.identity.groups == "pro"
