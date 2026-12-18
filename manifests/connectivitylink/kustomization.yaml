@@ -4,3 +4,5 @@ resources:
   - httproute.yaml
   - authpolicy.yaml
   - tokenratelimitpolicy.yaml
+  - planpolicy.yaml
+  - apiproduct.yaml

@@ -23,9 +23,20 @@ spec:
             json:
               properties:
                 groups:
-                  selector: auth.identity.metadata.annotations.secret\.kuadrant\.io/groups
+                  expression: |
+                    has(auth.identity.metadata.annotations) && "secret.kuadrant.io/groups" in auth.identity.metadata.annotations
+                      ? auth.identity.metadata.annotations["secret.kuadrant.io/groups"]
+                      : ""
+                plan:
+                  expression: |
+                    has(auth.identity.metadata.annotations) && "secret.kuadrant.io/plan-id" in auth.identity.metadata.annotations
+                      ? auth.identity.metadata.annotations["secret.kuadrant.io/plan-id"]
+                      : ""
                 userid:
-                  selector: auth.identity.metadata.annotations.secret\.kuadrant\.io/user-id
+                  expression: |
+                    has(auth.identity.metadata.annotations) && "secret.kuadrant.io/user-id" in auth.identity.metadata.annotations
+                      ? auth.identity.metadata.annotations["secret.kuadrant.io/user-id"]
+                      : auth.identity.metadata.name
             metrics: false
             priority: 0
   strategy: atomic

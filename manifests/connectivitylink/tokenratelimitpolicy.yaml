@@ -18,7 +18,8 @@ spec:
       when:
         - predicate: request.path == "/v1/chat/completions" || request.path == "/v1/completions"
         - predicate: |
-            has(auth.identity.groups) && auth.identity.groups == "free"
+            (has(auth.identity.groups) && auth.identity.groups == "free") ||
+            (has(auth.identity.plan) && auth.identity.plan == "free")
     pro-users:
       counters:
         - expression: auth.identity.userid
@@ -28,4 +29,5 @@ spec:
       when:
         - predicate: request.path == "/v1/chat/completions" || request.path == "/v1/completions"
         - predicate: |
-            has(auth.identity.groups) && auth.identity.groups == "pro"
+            (has(auth.identity.groups) && auth.identity.groups == "pro") ||
+            (has(auth.identity.plan) && auth.identity.plan == "pro")

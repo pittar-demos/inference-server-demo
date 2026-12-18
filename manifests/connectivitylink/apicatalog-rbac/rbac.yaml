@@ -1,0 +1,44 @@
+# Optional RBAC bindings for non-cluster-admin users in the OpenShift Web Console API Catalog.
+# Adjust subjects and consumer namespace names before applying.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: api-catalog-browser-authenticated
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kuadrant-operator-api-catalog-browser
+subjects:
+  - kind: Group
+    name: system:authenticated
+    apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhaiis-api-owner
+  namespace: inference-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kuadrant-operator-api-owner
+subjects:
+  - kind: Group
+    name: system:cluster-admins
+    apiGroup: rbac.authorization.k8s.io
+---
+# Example consumer binding: bind a developer/consumer group in their own namespace
+# to request and manage APIKeys and Secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: rhaiis-api-consumer
+  namespace: default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kuadrant-operator-api-consumer
+subjects:
+  - kind: Group
+    name: system:authenticated
+    apiGroup: rbac.authorization.k8s.io

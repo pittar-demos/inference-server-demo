@@ -1,0 +1,21 @@
+apiVersion: devportal.kuadrant.io/v1alpha1
+kind: APIProduct
+metadata:
+  name: rhaiis-gemma4
+spec:
+  displayName: Gemma 4 Inference API
+  description: OpenAI-compatible vLLM endpoint serving gemma-4-E2B-it with tool calling support.
+  version: v1
+  publishStatus: Published
+  approvalMode: manual
+  tags:
+    - ai
+    - llm
+    - gemma4
+    - vllm
+  documentation:
+    gitRepository: https://github.com/pittar-demos/inference-server-demo
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: rhaiis
